@@ -1,52 +1,127 @@
-# peACEful
+<p align="center">
+  <img src="docs/leaf.png" width="96" height="96" alt="peACEful">
+</p>
 
-在任务管理器里给 ACE 调好优先级、选好 CPU，进程一重启，又得手动改一遍。peACEful 就是用来省掉这几次点击的。
+<h1 align="center">peACEful</h1>
 
-**Windows 11 x64**　[下载安装版](https://github.com/ab1f5a/peACEful/releases/latest/download/peACEful-Setup.exe) · [下载独立版](https://github.com/ab1f5a/peACEful/releases/latest/download/peACEful.exe) · [所有版本](https://github.com/ab1f5a/peACEful/releases)
+<p align="center">
+  <b>Windows 下的 ACE 进程调度工具</b><br>
+  常驻系统托盘。检测到 ACE 进程后，自动调整优先级和 CPU 相关性，并尝试启用效能模式。
+</p>
 
-两个版本里是同一个程序。下载独立版，放到任意本地文件夹就能运行，换电脑也只需要拷这一个 EXE。安装版可以选路径，会顺手建好桌面快捷方式。两种用法都不需要装 Rust 或额外下载 DLL。
+<p align="center">
+  <a href="https://github.com/ab1f5a/peACEful/releases/latest"><img src="https://img.shields.io/github/v/release/ab1f5a/peACEful?style=for-the-badge&amp;logo=github&amp;label=release&amp;color=098665" alt="最新版本"></a>
+  <a href="https://github.com/ab1f5a/peACEful/releases"><img src="https://img.shields.io/github/downloads/ab1f5a/peACEful/total?style=for-the-badge&amp;label=downloads&amp;color=0078D4" alt="累计下载量"></a>
+</p>
 
-## 打开后没看到窗口？
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-11%20x64-0078D4?style=flat-square" alt="Windows 11 x64">
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-Win32-B7410E?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust / Win32"></a>
+  <a href="https://github.com/ab1f5a/peACEful/stargazers"><img src="https://img.shields.io/github/stars/ab1f5a/peACEful?style=flat-square&amp;logo=github&amp;color=E3B341" alt="GitHub Stars"></a>
+</p>
 
-看一下任务栏右下角，绿色叶子可能藏在折叠菜单里。左键打开面板，右键可以改检查间隔、开关自启，或者点「立即优化」。
+<p align="center">
+  <a href="https://github.com/ab1f5a/peACEful/releases/latest/download/peACEful-Setup.exe"><b>↓ 安装版</b></a> ·
+  <a href="https://github.com/ab1f5a/peACEful/releases/latest/download/peACEful.exe"><b>↓ 独立版</b></a> ·
+  <a href="#调度策略">调度策略</a> ·
+  <a href="#安装与使用">安装与使用</a> ·
+  <a href="#构建">构建</a> ·
+  <a href="https://github.com/ab1f5a/peACEful/issues">Issues</a>
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/panel-dark.png">
-  <img src="docs/panel-light.png" width="560" alt="peACEful 面板示例，显示三个进程的状态和最近的操作日志">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/panel-dark.png">
+    <img src="docs/panel-light.png" width="560" alt="peACEful 面板示例，包含进程状态、优化次数和操作日志">
+  </picture>
+</p>
 
-关闭面板后程序还在托盘里。要彻底关掉，右键叶子选「退出」。
+> [!WARNING]
+> 将多个进程限制在同一个逻辑处理器上可能导致游戏卡顿、掉线或反作弊组件异常。**暂停或退出 peACEful 不会还原已修改的设置。** 如需恢复，先退出 peACEful，再重启相关进程或电脑。
+>
+> 使用前请确认游戏规则允许，并阅读[用户协议与免责声明](AGREEMENT.txt)。
 
-## 具体改了什么
+## 调度策略
 
-启动时查一次，之后默认每 30 秒查一次。只按文件名匹配 `ACE-Tray.exe`、`SGuard64.exe` 和 `SGuardSvc64.exe`。
+peACEful 按文件名匹配 `ACE-Tray.exe`、`SGuard64.exe` 和 `SGuardSvc64.exe`。同名进程也会被处理。
 
-- 优先级调到「低」，也就是 Windows 的 `Idle` 优先级类。
-- CPU 相关性选最后一个逻辑处理器。比如任务管理器里列出了 CPU 0 到 CPU 31，就只选 CPU 31。
-- 尝试开启效能模式（EcoQoS）。有些系统会返回错误 1，日志里能看到。
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>进程优先级</b><br>设为任务管理器中的「低」，对应 Win32 的 <code>IDLE_PRIORITY_CLASS</code>。</td>
+    <td width="34%" valign="top"><b>CPU 相关性</b><br>选择编号最大的活动逻辑处理器。以 32 线程的机器为例，目标为 <code>CPU 31</code>。</td>
+    <td width="33%" valign="top"><b>效能模式</b><br>尝试启用 EcoQoS。系统拒绝或不支持时，日志会保留错误码。</td>
+  </tr>
+</table>
 
-前两项都确认生效，面板就显示「已优化」。实际改动一个进程记一次，下一轮检查发现设置没变就不再计数。所以开一次游戏，「ACE 已运行」可能加 1，「累计优化」加 3。
+启动时立即检查一次，之后默认每 30 秒检查一次。每次先读取现有设置，只写入有差异的项。跨多个处理器组时使用默认 CPU 集，属于软相关性，线程仍可能在其他 CPU 上运行。
 
-检查间隔可以选 5、10、30、60、120 或 300 秒。换电脑后会重新识别 CPU，设置和统计留在原来那台电脑上。多处理器组的机器用默认 CPU 集，属于软相关性，个别线程仍可能跑到其他 CPU 上。
+面板中的「已优化」表示优先级和 CPU 相关性均已回读确认。即使日志中出现 `效能模式写入错误 1`，也只表示 EcoQoS 设置失败。具体实现见 [src/process.rs](src/process.rs)。
 
-## 使用前留意
+## 安装与使用
 
-调低优先级、把几个进程放在同一个逻辑处理器上，可能影响游戏或反作弊组件的运行。退出 peACEful 会停止检查，**已经改过的设置会保留到目标进程退出**。遇到异常，先退出 peACEful，再重启游戏。使用前请确认游戏规则允许，详见[用户协议与免责声明](AGREEMENT.txt)。
+两个版本包含相同的 `peACEful.exe`，运行时无需安装 Rust 或额外的运行库。发布文件未签名，SHA-256 校验值见对应的 [Release](https://github.com/ab1f5a/peACEful/releases)。
 
-手动启动需要管理员权限。遇到能查询但不能修改的进程，程序会临时启用管理员令牌已有的 `SeDebugPrivilege`，拿到调度设置所需的句柄后立即恢复。代码在 [process.rs](src/process.rs)。
+| 文件 | 用途 |
+| --- | --- |
+| [`peACEful-Setup.exe`](https://github.com/ab1f5a/peACEful/releases/latest/download/peACEful-Setup.exe) | 选择安装目录，阅读并同意协议后安装。默认目录为 `%ProgramFiles%\peACEful`，安装完成后创建桌面快捷方式。 |
+| [`peACEful.exe`](https://github.com/ab1f5a/peACEful/releases/latest/download/peACEful.exe) | 单文件运行。换电脑时只需复制此文件，CPU 编号在启动时重新检测。 |
 
-开机自启默认关闭。开启后由 Windows 任务计划程序在当前管理员登录时启动，通常不再弹 UAC。自启使用 `%ProgramFiles%\peACEful` 里的副本。如果程序放在其他地方，开启前会先询问是否复制。
+<details>
+<summary>安装界面</summary>
 
-## 卸载
+<p align="center"><img src="docs/installer.png" width="574" alt="安装目录、用户协议与免责声明"></p>
 
-先取消「开机自启」，再从托盘退出。删除程序、桌面快捷方式和自启副本即可。想连统计一起清掉，可以删除注册表项 `HKCU\Software\peACEful`。最近 200 条日志只放在内存里，退出就清空。
+</details>
 
-## 自己编译
+程序以管理员权限运行，启动后只显示绿色叶片托盘图标。左键打开面板，右键打开菜单。关闭面板会结束界面进程，后台检查继续运行。
 
-在 Windows x64 上装好 Rust 和 PowerShell 7，在仓库根目录运行下面的脚本。发布包使用 `x86_64-pc-windows-gnu` 工具链构建。
+| 托盘菜单 | 行为 |
+| --- | --- |
+| 立即优化 | 执行一次检查并应用设置，暂停自动优化时仍可用。 |
+| 自动优化 | 默认开启。关闭后只检测进程，不写入设置。 |
+| 轮询间隔 | 可选 5、10、30、60、120、300 秒。 |
+| 开机自启 | 默认关闭。启用后通过 Windows 任务计划程序在当前管理员账户登录时启动。 |
+| 退出 | 停止检查，清空本次运行的日志。 |
+
+<details>
+<summary>权限与自启路径</summary>
+
+部分进程允许查询，但拒绝修改。核对进程文件名后，peACEful 会在申请调度设置句柄时临时启用管理员令牌已有的 `SeDebugPrivilege`，随后恢复原状态。
+
+登录任务使用当前账户的最高可用权限，启动 `%ProgramFiles%\peACEful\peACEful.exe`。独立版或自定义目录安装的版本会在开启自启前询问是否复制到该目录。取消自启会删除对应的计划任务。
+
+</details>
+
+<details>
+<summary>统计与日志</summary>
+
+- **ACE 已运行** 按检测到的 `ACE-Tray.exe` 创建时间计数。两次轮询之间启动又退出的进程可能漏计。
+- **累计优化** 按进程计数。只有发生实际修改且优先级和相关性均生效才记一次。同一轮修改三个进程记三次，后续检查无变化则不计数。
+- 设置和统计保存在 `HKCU\Software\peACEful`。日志仅在内存中保留最近 200 条。
+
+</details>
+
+## 更新与卸载
+
+**更新**　从托盘退出旧版，再运行新版安装程序或替换独立版 EXE。已启用自启且使用自定义安装目录时，安装程序会询问是否同步更新自启副本。
+
+**卸载**　先取消「开机自启」并退出程序，再删除程序文件、桌面快捷方式和自启副本。如需清除设置及统计，删除注册表项 `HKCU\Software\peACEful`。
+
+## 构建
+
+发布环境为 Windows 11 x64、Rust stable（`x86_64-pc-windows-gnu`）和 PowerShell 7。
 
 ```powershell
+git clone https://github.com/ab1f5a/peACEful.git
+cd peACEful
 .\release.ps1
 ```
 
-脚本会跑测试，编译本体和安装程序，再检查安装出来的文件和快捷方式。两个 EXE 都在 `dist\` 下，未签名。
+[`release.ps1`](release.ps1) 先编译本体并写入图标、版本信息和管理员清单，再将本体嵌入安装程序。脚本会在临时目录验证安装路径、桌面快捷方式和文件哈希。产物位于 `dist\`。
+
+---
+
+<p align="center">
+  <img src="docs/leaf.png" width="36" alt=""><br>
+  <sub><a href="https://github.com/ab1f5a/peACEful/releases">版本记录</a> · <a href="https://github.com/ab1f5a/peACEful/issues/new">提交问题</a> · <a href="AGREEMENT.txt">用户协议与免责声明</a></sub>
+</p>
